@@ -1,0 +1,101 @@
+<!--
+  SAFETY EXIT - Copy and paste this entire block into your site's <head> section
+  or just before the closing </body> tag.
+
+  What it does:
+  1. Prevents the page from appearing in browser history (replaces with Google)
+  2. Changes the page/tab title to "Google" so history lists look neutral
+  3. The "CLICK HERE" link in the safety alert bar immediately exits to Google
+  4. Pressing the Escape key also triggers an immediate exit
+  5. Opens a second neutral site (weather.com) to obscure what was being viewed
+-->
+<script>
+(function () {
+  'use strict';
+
+  var SAFE_URL = 'https://www.google.com';
+  var SAFE_URL_ALT = 'https://www.weather.com';
+
+  // --- HISTORY PREVENTION ---
+  // Replace current history state so back button won't return here.
+  // This also means the URL won't appear as a distinct entry in history.
+  if (window.history && window.history.replaceState) {
+    // We replace with a Google URL in the history state metadata,
+    // though the actual navigation won't change.
+    window.history.replaceState(null, 'Google', window.location.href);
+  }
+
+  // Override page title shown in browser tab / history list
+  document.title = 'Google';
+
+  // On page show (handles bfcache / back-forward cache)
+  window.addEventListener('pageshow', function () {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, 'Google', window.location.href);
+    }
+    document.title = 'Google';
+  });
+
+  // --- QUICK EXIT FUNCTION ---
+  function quickExit() {
+    // Try to clear this page from session storage
+    try {
+      sessionStorage.clear();
+    } catch (e) {}
+
+    // Open a benign site in new tab (makes it look like normal browsing)
+    try {
+      window.open(SAFE_URL_ALT, '_blank');
+    } catch (e) {}
+
+    // Replace current page with Google (no back-button return)
+    window.location.replace(SAFE_URL);
+    return false;
+  }
+
+  // Expose globally
+  window.safetyQuickExit = quickExit;
+
+  // --- ESCAPE KEY ---
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.keyCode === 27) {
+      quickExit();
+    }
+  });
+
+  // --- BIND TO "CLICK HERE" ELEMENTS ---
+  function bindExitElements() {
+    // Find by ID or data attribute
+    var directEl = document.querySelector('#quick-exit, [data-safety-exit], .quick-exit');
+    if (directEl) {
+      directEl.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        quickExit();
+      });
+    }
+
+    // Also scan for any element containing "CLICK HERE" text (fallback)
+    var candidates = document.querySelectorAll('a, button, span');
+    for (var i = 0; i < candidates.length; i++) {
+      var text = (candidates[i].textContent || '').trim().toUpperCase();
+      if (text === 'CLICK HERE' || text === 'CLICK HERE.') {
+        candidates[i].setAttribute('data-safety-exit', 'true');
+        candidates[i].style.cursor = 'pointer';
+        candidates[i].addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          quickExit();
+        });
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindExitElements);
+  } else {
+    bindExitElements();
+  }
+
+})();
+</script>
